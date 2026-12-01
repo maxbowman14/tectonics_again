@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plate Tectonics Quest</title>
+
+<style>
+
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
+font-family:Segoe UI,sans-serif;
+}
+
+body{
+background:linear-gradient(to bottom,#001d3d,#003566);
+color:white;
+text-align:center;
+min-height:100vh;
+}
+
+header{
+background:#000814;
+padding:15px;
+box-shadow:0 2px 8px rgba(0,0,0,.5);
+}
+
+h1{
+color:#ffd60a;
+}
+
+#hud{
+display:flex;
+justify-content:center;
+gap:20px;
+flex-wrap:wrap;
+margin-top:10px;
+}
+
+.stat{
+background:#003566;
+padding:10px 20px;
+border-radius:10px;
+}
+
+#progressOuter{
+width:90%;
+max-width:900px;
+height:20px;
+background:#222;
+margin:15px auto;
+border-radius:20px;
+overflow:hidden;
+}
+
+#progressBar{
+height:100%;
+background:limegreen;
+width:0%;
+transition:.4s;
+}
+
+#game{
+max-width:900px;
+margin:auto;
+padding:20px;
+}
+
+#question{
+font-size:1.4rem;
+margin-bottom:20px;
+}
+
+button{
+padding:12px 18px;
+margin:8px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:16px;
+font-weight:bold;
+background:#ffd60a;
+}
+
+button:hover{
+background:#ffc300;
+}
+
+input{
+padding:12px;
+font-size:16px;
+border:none;
+border-radius:8px;
+width:300px;
+max-width:90%;
+}
+
+#message{
+font-size:1.2rem;
+margin-top:20px;
+min-height:40px;
+}
+
+.correct{
+color:#7CFC00;
+}
+
+.incorrect{
+color:#ff6b6b;
+}
+
+.hidden{
+display:none;
+}
+
+#simulator{
+padding:20px;
+}
+
+.boundaryBox{
+width:600px;
+max-width:95%;
+height:200px;
+background:#1f1f1f;
+margin:auto;
+position:relative;
+overflow:hidden;
+border-radius:15px;
+}
+
+.plate{
+position:absolute;
+height:100%;
+width:50%;
+transition:1s;
+}
+
+.left{
+left:0;
+background:#b87333;
+}
+
+.right{
+right:0;
+background:#8b5a2b;
+}
+
+#simText{
+margin:20px;
+font-size:1.1rem;
+}
+
+.badge{
+display:inline-block;
+background:gold;
+color:black;
+padding:10px 15px;
+margin:5px;
+border-radius:10px;
+font-weight:bold;
+}
+
+#final h2{
+margin:20px;
+}
+
+</style>
+</head>
+<body>
+
+<header>
+
+<h1>🌎 Plate Tectonics Quest</h1>
+
+<div id="hud">
+<div class="stat">XP: <span id="xp">0</span></div>
+<div class="stat">Mission <span id="missionNum">1</span>/14</div>
+</div>
+
+<div id="progressOuter">
+<div id="progressBar"></div>
+</div>
+
+</header>
+
+<div id="game">
+
+<h2 id="question"></h2>
+
+<div id="answers"></div>
+
+<div id="message"></div>
+
+</div>
+
+<div id="simulator" class="hidden">
+
+<h2>Plate Boundary Simulator</h2>
+
+<div class="boundaryBox">
+<div class="plate left" id="leftPlate"></div>
+<div class="plate right" id="rightPlate"></div>
+</div>
+
+<div id="simText">
+Choose a boundary type.
+</div>
+
+<button onclick="runSim('divergent')">Divergent</button>
+<button onclick="runSim('convergent')">Convergent</button>
+<button onclick="runSim('transform')">Transform</button>
+
+<br><br>
+
+<button onclick="closeSimulator()">Continue Mission</button>
+
+</div>
+
+<div id="final" class="hidden">
+
+<h1>🎉 Earth Saved!</h1>
+
+<h2>Your Score: <span id="finalXP"></span> XP</h2>
+
+<div id="badges"></div>
+
+<p>Excellent work, Geologist!</p>
+
+<button onclick="location.reload()">
+Play Again
+</button>
+
+</div>
+
+<script>
+
+let xp=0;
+let current=0;
+
+const questions=[
+
+{
+type:"fill",
+question:"The outer solid part of Earth containing the crust and upper mantle is called the ________.",
+answer:"lithosphere"
+},
+
+{
+type:"fill",
+question:"Huge rock slabs that make up Earth's crust are called ________.",
+answer:"tectonic plates"
+},
+
+{
+type:"fill",
+question:"The place where two plates meet is called a ________.",
+answer:"plate boundary"
+},
+
+{
+type:"mc",
+question:"When plates move away from each other the boundary is...",
+options:["Convergent","Transform","Divergent"],
+answer:"Divergent"
+},
+
+{
+type:"tf",
+question:"Tectonic plates are made of both continental and oceanic crust.",
+answer:true
+},
+
+{
+type:"tf",
+question:"The plates are the same size and shape as the continents.",
+answer:false
+},
+
+{
+type:"mc",
+question:"Alfred Wegener's supercontinent was called...",
+options:["Pangaea","Trench","Subduction","Asthenosphere"],
+answer:"Pangaea"
+},
+
+{
+type:"fill",
+question:"Continents fit together like pieces of a ________.",
+answer:"puzzle"
+},
+
+{
+type:"mc",
+question:"The theory that combines continental drift and seafloor spreading is...",
+options:[
+"Plate Tectonic Theory",
+"Pangaea",
+"Subduction Theory"
+],
+answer:"Plate Tectonic Theory"
+},
+
+{
+type:"mc",
+question:"Continental crust is...",
+options:[
+"Thicker and less dense",
+"Thinner and denser"
+],
+answer:"Thicker and less dense"
+},
+
+{
+type:"mc",
+question:"The largest tectonic plate is the...",
+options:[
+"African Plate",
+"Pacific Plate",
+"Eurasian Plate",
+"North American Plate"
+],
+answer:"Pacific Plate"
+},
+
+{
+type:"mc",
+question:"The plastic layer below the lithosphere is called...",
+options:[
+"Asthenosphere",
+"Trench",
+"Volcanic Arc"
+],
+answer:"Asthenosphere"
+},
+
+{
+type:"mc",
+question:"The Himalayas formed at a ______ boundary.",
+options:[
+"Divergent",
+"Transform",
+"Convergent"
+],
+answer:"Convergent"
+},
+
+{
+type:"mc",
+question:"The San Andreas Fault is a ______ boundary.",
+options:[
+"Transform",
+"Convergent",
+"Divergent"
+],
+answer:"Transform"
+}
+
+];
+
+function showQuestion(){
+
+document.getElementById('missionNum').textContent=current+1;
+
+document.getElementById('progressBar').style.width=
+(current/questions.length*100)+'%';
+
+let q=questions[current];
+
+document.getElementById('question').textContent=q.question;
+
+let html='';
+
+if(q.type==="fill"){
+
+html=`
+<input id="fillAnswer">
+<br><br>
+<button onclick="checkFill()">Submit</button>
+`;
+
+}
+
+if(q.type==="mc"){
+
+q.options.forEach(option=>{
+
+html+=`
+<button onclick="checkMC('${option.replace(/'/g,"\\'")}')">${option}</button><br>
+`;
+
+});
+
+}
+
+if(q.type==="tf"){
+
+html=`
+<button onclick="checkTF(true)">TRUE</button>
+<button onclick="checkTF(false)">FALSE</button>
+`;
+
+}
+
+document.getElementById('answers').innerHTML=html;
+document.getElementById('message').innerHTML='';
+
+}
+
+function correct(){
+
+xp+=100;
+document.getElementById('xp').textContent=xp;
+
+document.getElementById('message').innerHTML=
+'<span class="correct">✅ Correct! +100 XP</span>';
+
+setTimeout(nextQuestion,1200);
+
+}
+
+function wrong(){
+
+document.getElementById('message').innerHTML=
+'<span class="incorrect">❌ Try Again</span>';
+
+}
+
+function checkFill(){
+
+let answer=document.getElementById('fillAnswer')
+.value
+.toLowerCase()
+.trim();
+
+if(answer===questions[current].answer.toLowerCase()){
+
+correct();
+
+}else{
+
+wrong();
+
+}
+
+}
+
+function checkMC(choice){
+
+if(choice===questions[current].answer){
+
+correct();
+
+}else{
+
+wrong();
+
+}
+
+}
+
+function checkTF(val){
+
+if(val===questions[current].answer){
+
+correct();
+
+}else{
+
+wrong();
+
+}
+
+}
+
+function nextQuestion(){
+
+current++;
+
+if(current===4){
+
+document.getElementById("game").classList.add("hidden");
+document.getElementById("simulator").classList.remove("hidden");
+return;
+
+}
+
+if(current>=questions.length){
+
+finishGame();
+return;
+
+}
+
+showQuestion();
+
+}
+
+function runSim(type){
+
+const left=document.getElementById("leftPlate");
+const right=document.getElementById("rightPlate");
+
+left.style.transform="";
+right.style.transform="";
+
+if(type==="divergent"){
+
+left.style.transform="translateX(-60px)";
+right.style.transform="translateX(60px)";
+
+document.getElementById("simText").innerHTML=
+"🌋 Magma rises and new crust forms! This is a Divergent Boundary.";
+
+xp+=100;
+
+}
+
+if(type==="convergent"){
+
+left.style.transform="translateX(50px)";
+right.style.transform="translateX(-50px)";
+
+document.getElementById("simText").innerHTML=
+"🏔 Mountains form as plates collide! This is a Convergent Boundary.";
+
+xp+=100;
+
+}
+
+if(type==="transform"){
+
+left.style.transform="translateY(-10px)";
+right.style.transform="translateY(10px)";
+
+document.getElementById("simText").innerHTML=
+"💥 Earthquakes occur as plates slide past one another!";
+
+xp+=100;
+
+}
+
+document.getElementById("xp").textContent=xp;
+
+}
+
+function closeSimulator(){
+
+document.getElementById("simulator").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");
+
+showQuestion();
+
+}
+
+function finishGame(){
+
+document.getElementById('game').classList.add('hidden');
+
+document.getElementById('final').classList.remove('hidden');
+
+document.getElementById('progressBar').style.width='100%';
+
+document.getElementById('finalXP').textContent=xp;
+
+let badges='';
+
+if(xp>=500)
+badges+='<div class="badge">🌋 Volcano Expert</div>';
+
+if(xp>=900)
+badges+='<div class="badge">🏔 Mountain Builder</div>';
+
+if(xp>=1200)
+badges+='<div class="badge">🌎 Master Geologist</div>';
+
+document.getElementById('badges').innerHTML=badges;
+
+}
+
+showQuestion();
+
+</script>
+
+</body>
+</html>
