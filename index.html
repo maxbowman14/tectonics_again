@@ -166,6 +166,51 @@ font-weight:bold;
 margin:20px;
 }
 
+#puzzleBoard{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:15px;
+margin:20px;
+}
+
+.continent{
+background:#d4a373;
+padding:15px;
+border-radius:10px;
+cursor:grab;
+width:140px;
+font-weight:bold;
+color:black;
+}
+
+#targets{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:15px;
+margin:20px;
+}
+
+.target{
+width:140px;
+height:70px;
+border:3px dashed white;
+border-radius:10px;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.target.filled{
+background:green;
+}
+
+#pangaeaMessage{
+font-size:1.3rem;
+margin:15px;
+}
+
 </style>
 </head>
 <body>
@@ -215,6 +260,54 @@ Choose a boundary type.
 <br><br>
 
 <button onclick="closeSimulator()">Continue Mission</button>
+
+</div>
+
+<div id="pangaeaLevel" class="hidden">
+
+<h2>🌎 Mission: Rebuild Pangaea</h2>
+
+<p>
+Drag the continents into the correct locations to rebuild the supercontinent.
+</p>
+
+<div id="puzzleBoard">
+
+<div class="continent" draggable="true" id="africa">
+Africa
+</div>
+
+<div class="continent" draggable="true" id="southamerica">
+South America
+</div>
+
+<div class="continent" draggable="true" id="northamerica">
+North America
+</div>
+
+<div class="continent" draggable="true" id="antarctica">
+Antarctica
+</div>
+
+</div>
+
+<div id="targets">
+
+<div class="target" data-match="northamerica">North America</div>
+
+<div class="target" data-match="africa">Africa</div>
+
+<div class="target" data-match="southamerica">South America</div>
+
+<div class="target" data-match="antarctica">Antarctica</div>
+
+</div>
+
+<div id="pangaeaMessage"></div>
+
+<button onclick="checkPangaea()">
+Complete Reconstruction
+</button>
 
 </div>
 
@@ -359,6 +452,88 @@ answer:"Transform"
 
 ];
 
+let placed=0;
+
+document.addEventListener("dragstart",(e)=>{
+
+if(e.target.classList.contains("continent")){
+
+e.dataTransfer.setData(
+"text",
+e.target.id
+);
+
+}
+
+});
+
+document.addEventListener("dragover",(e)=>{
+
+if(e.target.classList.contains("target")){
+
+e.preventDefault();
+
+}
+
+});
+
+document.addEventListener("drop",(e)=>{
+
+if(e.target.classList.contains("target")){
+
+e.preventDefault();
+
+let id=e.dataTransfer.getData("text");
+
+if(id===e.target.dataset.match){
+
+let piece=document.getElementById(id);
+
+e.target.innerHTML=piece.innerHTML;
+
+e.target.classList.add("filled");
+
+piece.style.display="none";
+
+placed++;
+
+}
+
+}
+
+});
+
+function checkPangaea(){
+
+if(placed<4){
+
+document.getElementById("pangaeaMessage").innerHTML=
+"❌ Keep reconstructing Pangaea!";
+
+return;
+}
+
+xp+=500;
+
+document.getElementById("xp").textContent=xp;
+
+document.getElementById("pangaeaMessage").innerHTML=
+"✅ Pangaea Restored! Alfred Wegener would be proud.";
+
+setTimeout(()=>{
+
+document.getElementById("pangaeaLevel")
+.classList.add("hidden");
+
+document.getElementById("game")
+.classList.remove("hidden");
+
+showQuestion();
+
+},2000);
+
+}
+
 function showQuestion(){
 
 document.getElementById('missionNum').textContent=current+1;
@@ -481,7 +656,22 @@ current++;
 if(current===4){
 
 document.getElementById("game").classList.add("hidden");
-document.getElementById("simulator").classList.remove("hidden");
+
+document.getElementById("simulator")
+.classList.remove("hidden");
+
+return;
+
+}
+
+if(current===7){
+
+document.getElementById("game")
+.classList.add("hidden");
+
+document.getElementById("pangaeaLevel")
+.classList.remove("hidden");
+
 return;
 
 }
@@ -496,6 +686,7 @@ return;
 showQuestion();
 
 }
+
 
 function runSim(type){
 
